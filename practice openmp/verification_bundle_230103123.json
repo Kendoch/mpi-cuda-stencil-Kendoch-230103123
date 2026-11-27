@@ -1,0 +1,94 @@
+{
+    "instructor": "Instructor - Sufyan bin Uzayr",
+    "student_name": "Temirlan",
+    "student_id": 230103123,
+    "omp_layer": "omp",
+    "cpu_cores": 8,
+    "verification_digest": "197D5FA2C2CFB96E3F4D",
+    "task1": {
+        "buggy_lost_counts_10_runs": [
+            2818627,
+            2869855,
+            2883220,
+            2929387,
+            3018369,
+            2923391,
+            2945043,
+            2886939,
+            2750714,
+            2899139
+        ],
+        "max_buggy_bin_discrepancy": 50230,
+        "safe_histogram": {
+            "1": {
+                "active_workers": 1,
+                "total_count": 4871424
+            },
+            "2": {
+                "active_workers": 2,
+                "total_count": 4871424
+            },
+            "4": {
+                "active_workers": 4,
+                "total_count": 4871424
+            },
+            "8": {
+                "active_workers": 8,
+                "total_count": 4871424
+            }
+        }
+    },
+    "task2": {
+        "1": {
+            "unpadded_seconds": 0.038097583019407466,
+            "padded_seconds": 0.038105665997136384,
+            "speedup_padded_vs_unpadded": 0.9997878798987656
+        },
+        "2": {
+            "unpadded_seconds": 0.040009207994444296,
+            "padded_seconds": 0.03951716699521057,
+            "speedup_padded_vs_unpadded": 1.0124513227199043
+        },
+        "4": {
+            "unpadded_seconds": 0.04244304200983606,
+            "padded_seconds": 0.041005958017194644,
+            "speedup_padded_vs_unpadded": 1.035045736330287
+        },
+        "8": {
+            "unpadded_seconds": 0.0560481249995064,
+            "padded_seconds": 0.05183179100276902,
+            "speedup_padded_vs_unpadded": 1.0813464847570504
+        }
+    },
+    "task3": {
+        "static_seconds": 0.017972041998291388,
+        "balanced_seconds": 0.018286667007487267,
+        "static_imbalance_ratio": 1.0011346287613938,
+        "balanced_imbalance_ratio": 1.006123807357138,
+        "max_output_difference": 0.0,
+        "interleaving_multiplier": 104729
+    },
+    "task4": {
+        "1": {
+            "seconds": 0.2819790419889614,
+            "final_max_delta": 0.05095637708820533
+        },
+        "2": {
+            "seconds": 0.15243570899474435,
+            "final_max_delta": 0.05095637708820533
+        },
+        "4": {
+            "seconds": 0.11453787499340251,
+            "final_max_delta": 0.05095637708820533
+        },
+        "8": {
+            "seconds": 0.16353412499302067,
+            "final_max_delta": 0.05095637708820533
+        }
+    },
+    "diagnostics": {
+        "DIAGNOSIS_T1": "The unsafe kernel lets multiple threads update the same histogram bins at the same time. A read-modify-write sequence is not an indivisible operation, so updates can be lost. The safe kernel gives each worker a private row and merges the integer counts after the parallel loop. Floating-point addition is also sensitive to operation order because rounding occurs after each addition. Therefore, even atomic additions can produce slightly different sums when threads reach a bin in a different order. A fixed input-order accumulation gives the same weighted sums for every thread count.",
+        "DIAGNOSIS_T2": "False sharing occurs when independent variables written by different threads occupy the same cache line. The cache-coherence protocol tracks ownership at cache-line granularity, not at individual array-element granularity. Repeated writes can therefore make cache lines move between cores and invalidate other cores' copies. Padding places each worker's active value on a separate cache line, reducing this coherence traffic. The two implementations perform the same arithmetic, so their resulting state values should match exactly.",
+        "DIAGNOSIS_T3": "Static contiguous partitioning can give different threads very different amounts of work when row costs are non-uniform. A thread assigned expensive rows becomes a straggler while other workers may finish early and wait at the parallel-loop barrier. The balanced version uses a deterministic interleaved row permutation so each worker receives a more mixed set of row costs. Per-thread operation counters make the distribution measurable. This is a deterministic interleaved scheduling strategy rather than a shared atomic work queue."
+    }
+}
